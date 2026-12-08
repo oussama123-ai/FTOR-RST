@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz
+paper/*.fls
+paper/*.fdb_latexmk
+paper/main.pdf
+paper/values.tex
+# graphical abstract preview
+paper/graphical_abstract/ga_preview.png
+# infant-level predictions: never publish
+preds/*.csv
+!preds/.gitkeep
+# unverified draft numbers (see results/_unverified/README.md)
+results/_unverified/
+# local copy of the IEEE class, if any
+paper/IEEEtran.cls
+.DS_Store
+.idea/
+.vscode/

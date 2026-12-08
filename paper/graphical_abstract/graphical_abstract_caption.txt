@@ -1,0 +1,1 @@
+FTOR-RST selects features and ordinal IF-THEN rules for multimodal infant pain assessment using fuzzy, temporal, ordinal and reliability criteria. With 30% of frames missing it keeps 97.9% accuracy and more stable rules than classical rough-set selection (infants from two hospitals; not clinically validated).

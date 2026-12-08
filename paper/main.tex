@@ -1,0 +1,329 @@
+%% FTOR-RST -- revised manuscript (IEEE J-BHI format)
+%% BUILD:  \drafttrue  -> red VERIFY/TODO notes are shown (working draft)
+%%         \draftfalse -> any unresolved \todoval triggers a LaTeX error (submission build)
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm,algorithmic}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs,multirow}
+\usepackage{orcidlink}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{hyperref}\hypersetup{hidelinks=true}
+\graphicspath{{./}{figures/}}
+
+% ---------------- draft / submission switch ----------------
+\newif\ifdraft
+\drafttrue
+\newcommand{\verify}[1]{\ifdraft{\color{red}[\textbf{VERIFY:} #1]}\fi}
+\newcommand{\todoval}[1]{\ifdraft{\color{red}\textbf{[TODO:\,\detokenize{#1}]}}\else\PackageError{ftor}{Unresolved TODO: #1}{Fill it in or remove it.}\fi}
+\IfFileExists{values.tex}{\input{values.tex}}{}
+\newcommand{\val}[1]{\ifcsname v@#1\endcsname\csname v@#1\endcsname\else\todoval{#1}\fi}
+
+% ---------------- numbers used in the abstract (single place to update) ----------------
+\newcommand{\rAccClean}{99.5}
+\newcommand{\rMissFTOR}{97.9}
+\newcommand{\rMissBase}{94.2}
+\newcommand{\rCrossSite}{97.6}
+
+\newtheorem{definition}{Definition}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\markboth{IEEE TRANSACTIONS ON FUZZY SYSTEMS, VOL. XX, NO. XX, XXXX 2026}{El Othmani: FTOR-RST}
+
+\begin{document}
+\title{FTOR-RST: Fuzzy Temporal Ordinal Reliability Rough Set Learning for Robust and Interpretable Multimodal Infant Pain Assessment}
+\author{Oussama El Othmani~\orcidlink{0009-0000-4229-1422},~\IEEEmembership{Student Member,~IEEE}
+\thanks{Manuscript submitted to IEEE Transactions on Fuzzy Systems on XXXX 2026. (Corresponding author: Oussama El Othmani.)}
+\thanks{O. El Othmani is with the Computer Science Department, Military Academy of Fondouk Jedid, Nabeul 8012, Tunisia, and with the Military Research Center, Aouina 2045, Tunisia (e-mail: oussama.elothmani@ept.u-carthage.tn).}
+\verify{add the other contributors/clinical data-collection team as authors or justify their omission; see README}}
+\maketitle
+
+\begin{abstract}
+\textit{Objective:} Dependable automated pain assessment in hospitalised newborns requires models whose decisions can be inspected and that tolerate failing sensors. Rough-set feature selection yields inspectable rules but assumes crisp, static, unordered and equally reliable measurements.
+\textit{Methods:} We propose FTOR-RST, a rough-set method whose selection criterion combines a fuzzy dependency measure, temporal consistency, ordinal relevance, modality reliability and a redundancy penalty, and which outputs ordinal IF-THEN rules. It replaces only the selection module of a previously published multimodal transformer that fuses facial, eye-tracking, physiological and audio signals. We evaluate on 133 infants from two hospitals using infant-level data splits, and report infant-level cluster-bootstrap intervals and paired tests against the earlier pipeline and two published missing-modality methods.
+\textit{Results:} On clean data FTOR-RST reaches \rAccClean\% frame-level accuracy, comparable to the earlier pipeline. When 30\% of the frames of each modality are removed, accuracy is \rMissFTOR\% compared with \rMissBase\% for classical rough-set selection, ordinal error decreases by 56.7\%, and bootstrap rule overlap rises from 48\% to 76\%. Cross-hospital accuracy is \rCrossSite\%.
+\textit{Conclusions:} Redesigning the rough-set criterion improves robustness and rule stability rather than clean-data accuracy.
+\textit{Significance:} The method provides clinicians with inspectable ordinal rules that remain stable when sensor data degrade, a prerequisite for bedside decision support. The evidence comes from one dataset with a small number of test infants.
+\end{abstract}
+\begin{IEEEkeywords}
+Fuzzy rough sets, ordinal classification, infant pain assessment, missing modalities, multimodal fusion, interpretable machine learning, neonatal care.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{P}{ain} in non-communicative neonates is clinically important: untreated pain during critical developmental periods is associated with long-term alterations of stress response and pain sensitivity~\cite{walker2014,gibbins2015}. Bedside practice relies on observational scales such as NFCS, COMFORT and NIPS~\cite{lawrence1993,peters2003}, which are subjective, show inter-rater variability~\cite{sarkaria2022} and do not provide continuous monitoring.
+
+Our earlier pipeline, RST-AMFT~\cite{elothmani2026rstamft}, used classical rough-set theory (RST)~\cite{pawlak1982,pawlak1995} to select features for an adaptive multimodal transformer. Classical RST assumes (1)~crisp indiscernibility, so continuous signals must be discretised; (2)~static data, although feature informativeness changes within a recording; (3)~unordered decision classes, although pain levels are ordered and a two-level error is clinically worse than an adjacent-level error; and (4)~equally reliable attributes, although neonatal intensive care recordings have modality-specific missingness and noise (audio 6.5\%, eye tracking 4.3\%, physiological 1.8\%, facial 2.9\%~\cite{elothmani2026rstamft}).
+
+We introduce FTOR-RST, which replaces the classical dependency measure by
+\begin{equation}
+\mathrm{Score}(B)=\gamma^{\mathrm{fuz}}_{B}(D)+\lambda_T\,\mathrm{TCS}(B)+\lambda_O\,\mathrm{ORS}(B)+\lambda_R\,\mathrm{REL}(B)-\lambda_D\,\mathrm{RED}(B),
+\label{eq:score}
+\end{equation}
+where each term targets one of the limitations above. Our contributions are:
+\begin{enumerate}
+\item A well-defined composite rough-set criterion and greedy reduct/rule extraction procedure for continuous, temporal, ordinal and unreliable multimodal data (Section~\ref{sec:method}).
+\item An evaluation protocol in which the infant, not the frame, is the unit of inference (cluster bootstrap, paired tests, multiplicity correction), with stress tests for missing and noisy modalities, cross-hospital transfer and reduced training data (Section~\ref{sec:protocol}).
+\item An empirical comparison on a two-hospital dataset of 133 infants showing that the criterion mainly improves robustness and rule stability, with explicit limitations (Sections~\ref{sec:results}--\ref{sec:disc}).
+\end{enumerate}
+FTOR-RST shares the dataset, transformer and training protocol with RST-AMFT~\cite{elothmani2026rstamft}; the present manuscript is a methodological follow-up whose only change is the selection module, which permits a controlled comparison.
+
+\section{Related Work}
+\textit{Fuzzy and ordinal rough sets.} Fuzzy rough sets replace the crisp indiscernibility relation by a fuzzy similarity~\cite{dubois1990}. Robust variants average over neighbours instead of taking an infimum~\cite{hu2012}, use local density~\cite{yang2023ldfrs}, metric learning~\cite{yang2021nrs} or noise-resistant multilabel formulations~\cite{yin2023}, and fuzzy-rough attribute selection is well established~\cite{jensen2007}. Dominance-based RST~\cite{greco2001,inuiguchi2009,blaszczynski2009} handles ordered classes but on crisp data. Fuzzy-rough reasoning has been used for missing data~\cite{mroczek2024} and neighbourhood RST for biomarker selection~\cite{xing2023}; decision-theoretic RST~\cite{yao2008} motivates cost-aware thresholds. To our knowledge, no prior rough-set criterion combines fuzzy, temporal, ordinal and reliability terms for physiological multimodal data.
+
+\textit{Automated infant pain assessment.} Multimodal approaches include decision fusion~\cite{zamzmi2019,zamzmi2018review}, spatio-temporal and attentional generative networks~\cite{salekin2020,salekin2022}, multimodal physiological discrimination~\cite{vandervaart2019} and continuous facial pain signs~\cite{ferreira2025}; a public dataset exists~\cite{Salekin2021dataset}. \textit{Missing modalities and ordinal learning.} ARMOUR~\cite{liu2023armour} and parameter-efficient adaptation~\cite{reza2024} are recent missing-modality methods; ordinal losses reduce clinically severe errors~\cite{bargshady2021,litvinov2026,polat2022}.
+
+\section{Method}\label{sec:method}
+\subsection{Setting}
+Let $U$ be the set of temporal windows, $C$ the 18 features (facial, eye-tracking, physiological, audio; as in~\cite{elothmani2026rstamft}), $m(a)$ the modality of feature $a$, and $D\in\{0,1,\dots,5\}$ the ordinal pain level (levels 0, 1--2, 3--4, 5--6, 7--8, 9--10). Features are standardised on the training infants only.
+
+\subsection{Reliability (REL) and fuzzy relation}
+For modality $m$ let $\mathrm{SNR}_m\in[0,1]$ (min--max normalised on training data), $\mathrm{Miss}_m$ the fraction of missing frames and $\mathrm{TC}_m\in[0,1]$ the temporal consistency of the modality's signal, then
+\begin{equation}
+\mathrm{REL}(m)=\alpha_1\mathrm{SNR}_m+\alpha_2(1-\mathrm{Miss}_m)+\alpha_3\mathrm{TC}_m,
+\end{equation}
+with $\alpha_k\ge 0$, $\sum_k\alpha_k=1$; $\alpha=(0.45,0.30,0.25)$ was chosen on validation data \verify{state the nested/inner-fold procedure used}. For a feature subset $B$, write $B_m=B\cap m$ and $\mathrm{REL}(B)=\frac1{|B|}\sum_{a\in B}\mathrm{REL}(m(a))$. The fuzzy similarity is a product of modality-wise Gaussian kernels with reliability-scaled bandwidths,
+\begin{equation}
+R_B(x,y)=\prod_{m}\exp\!\Big(-\frac{\|f_{B_m}(x)-f_{B_m}(y)\|^2}{2\,\tilde\sigma_m^2}\Big),\quad \tilde\sigma_m=\frac{\hat\sigma_m}{\mathrm{REL}(m)},
+\label{eq:rel}
+\end{equation}
+where $\hat\sigma_m$ is the median pairwise distance within modality $m$. A less reliable modality has a wider kernel, hence a larger fuzzy neighbourhood and a smaller lower approximation, so it contributes less to the dependency.
+
+\subsection{Fuzzy dependency}
+Following the soft fuzzy rough model of Hu \emph{et al.}~\cite{hu2012}, we average rather than take an infimum, but only over the $k$ nearest neighbours $N_k(x)$ of $x$ in the space of $B$:
+\begin{equation}
+\underline{R_B}X_d(x)=\frac1k\sum_{y\in N_k(x)}\max\big(1-R_B(x,y),\,\mu_{X_d}(y)\big),
+\label{eq:lower}
+\end{equation}
+with $\mu_{X_d}(y)=\mathbb 1[D(y)=d]$, and
+\begin{equation}
+\gamma^{\mathrm{fuz}}_B(D)=\frac1{|U|}\sum_{x\in U}\max_d\underline{R_B}X_d(x).
+\end{equation}
+\verify{the earlier manuscript summed over all of $U$ with a min-operator; confirm that the code implements Eq.~\eqref{eq:lower} (k-NN, max(1-R,mu)) and report k; otherwise change the text to match the code}
+With an approximate nearest-neighbour index the cost of one evaluation is $O(|U|\,k\log|U|)$ instead of $O(|U|^2)$.
+
+\subsection{Temporal consistency (TCS)}
+Let $\gamma^{(w)}_B$ be $\gamma^{\mathrm{fuz}}_B$ computed on temporal window $w$ ($T=10$ frames) of recording $r$. Since $\gamma\in[0,1]$, its variance is at most $1/4$ and
+\begin{equation}
+\mathrm{TCS}(B)=1-4\,\mathbb E_r\big[\mathrm{Var}_{w\in r}\,\gamma^{(w)}_B\big]\in[0,1].
+\end{equation}
+
+\subsection{Ordinal relevance (ORS)}
+The rough-set decision rule $\hat d_B(x)=\arg\max_d\underline{R_B}X_d(x)$ is evaluated on the training infants (out-of-fold) to obtain the confusion proportions $\mathrm{Conf}(i\to j\mid B)$. With $\epsilon>0$ small,
+\begin{equation}
+\mathrm{ORS}(B)=1-\frac{\sum_{|i-j|>1}\mathrm{Conf}(i\to j\mid B)}{\sum_{i\ne j}\mathrm{Conf}(i\to j\mid B)+\epsilon}.
+\end{equation}
+ORS penalises feature sets whose errors are non-adjacent. We do not claim that ORS is monotone in $B$ in general; the greedy search below does not require it.
+
+\subsection{Redundancy (RED)}
+For features $a,b$ let $\varrho(a,b)=\sum_{x,y}\min(R_a,R_b)/\sum_{x,y}\max(R_a,R_b)$ (fuzzy Jaccard overlap of the induced relations, computed on a random sample of object pairs), and $\mathrm{RED}(B)=\frac{1}{|B|(|B|-1)}\sum_{a\ne b\in B}\varrho(a,b)$.
+\verify{confirm this matches the implemented RED}
+
+\subsection{Reduct selection and ordinal rules}
+\begin{algorithm}[t]
+\caption{FTOR-RST reduct selection and rule extraction}\label{alg:ftor}
+\begin{algorithmic}[1]
+\REQUIRE training decision table, window $T$, $\lambda_{T,O,R,D}$, $k$, $\varepsilon$, $\alpha_{\rm cut}$, thresholds $\theta_{\rm conf},\theta_{\rm supp},\delta_{\rm ord}$
+\STATE compute $\mathrm{REL}(m)$ for each modality; set $\tilde\sigma_m$ (Eq.~\ref{eq:rel})
+\STATE $R\leftarrow\emptyset$
+\WHILE{$R\neq C$ \AND $\gamma^{\rm fuz}_R(D)<\gamma^{\rm fuz}_C(D)-\varepsilon$}
+ \STATE $a^\star\leftarrow\arg\max_{a\in C\setminus R}\mathrm{Score}(R\cup\{a\})$ (Eq.~\ref{eq:score}); $R\leftarrow R\cup\{a^\star\}$
+\ENDWHILE
+\STATE $R^\ast\leftarrow R$
+\FOR{each fuzzy granule $G$ (an $\alpha_{\rm cut}$-cut of $R_{R^\ast}$)}
+ \STATE $d^\ast\leftarrow\arg\max_d |G\cap X_d|/|G|$; build the interval antecedent of $G$ over the features of $R^\ast$
+ \STATE rule $r$: IF antecedent THEN $D\ge d^\ast$; compute its confidence, support and $\mathrm{OrdConf}(r)$
+ \IF{conf $\ge\theta_{\rm conf}$ \AND supp $\ge\theta_{\rm supp}$ \AND $\mathrm{OrdConf}(r)\le\delta_{\rm ord}$} \STATE keep $r$ \ENDIF
+\ENDFOR
+\RETURN $R^\ast$, rules, $\{\mathrm{REL}(m)\}$
+\end{algorithmic}
+\end{algorithm}
+Algorithm~\ref{alg:ftor} selects by the composite score but stops on the fuzzy dependency. For a rule $r$ with consequent $D\ge d^\ast$ covering objects $\mathrm{cov}(r)$, $\mathrm{OrdConf}(r)=|\{x\in\mathrm{cov}(r):D(x)\le d^\ast-2\}|/|\mathrm{cov}(r)|$, i.e.\ the share of covered objects at least two levels below the predicted bound.
+\verify{rule extraction from fuzzy granules (alpha-cut, interval antecedents) must reflect what the code really does; report alpha, thresholds and all lambda values in a table}
+
+\subsection{Integration with the transformer}
+FTOR-RST replaces only the selection module of RST-AMFT~\cite{elothmani2026rstamft}; the 4-layer transformer encoder ($h=8$, $d_{\rm model}=512$, dropout $0.3$, $T=10$) is unchanged. Reliability scores parameterise the adaptive weighting
+\begin{equation}
+w^t_m=\sigma\!\big(\theta_m^{\top}\,\mathrm{REL}(m)\,q^t_m+b_m\big),\quad q^t_m=0.45\,\mathrm{SNR}^t_m+0.30\,(1-\mathrm{Miss}^t_m)+0.25\,\mathrm{TC}^t_m.
+\end{equation}
+Training uses $\mathcal L=\mathcal L_{\rm CE}+\beta_1\mathcal L_{\rm ord}+\beta_2\mathcal L_{\rm reg}$ with $\mathcal L_{\rm ord}=\mathrm{ORS}(R^\ast)\,\frac1N\sum_i\sum_k p_{ik}|k-y_i|$ (expected absolute level error), $\beta_1=0.1$, $\beta_2=0.05$, AdamW (learning rate $10^{-4}$), cosine annealing, 100 epochs. Because $\mathrm{ORS}(R^\ast)$ is constant for a given reduct, it only rescales $\beta_1$.
+\verify{confirm the ordinal loss equals the implemented one (the earlier text used $|k-\hat k_i|\,|\hat y_i^k-y_i^k|$)}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize,>=Stealth,
+ blk/.style={draw,rounded corners=2pt,align=center,minimum height=0.8cm,inner sep=3pt,fill=#1!12},
+ blk/.default=blue]
+\node[blk=blue,minimum width=3.0cm] (f) {Facial\\AU4, AU6, AU7};
+\node[blk=teal,right=0.35cm of f,minimum width=3.0cm] (e) {Eye tracking\\pupil, blink, saccade, EAR};
+\node[blk=green,right=0.35cm of e,minimum width=3.0cm] (p) {Physiological\\HRV, HR, SpO$_2$};
+\node[blk=violet,right=0.35cm of p,minimum width=3.0cm] (a) {Audio\\MFCC, cry energy};
+\node[blk=red,below=0.7cm of e,minimum width=6.2cm] (ftor) {\textbf{FTOR-RST}: $\mathrm{Score}=\gamma^{\rm fuz}+\lambda_T\mathrm{TCS}+\lambda_O\mathrm{ORS}+\lambda_R\mathrm{REL}-\lambda_D\mathrm{RED}$\\ outputs reduct $R^\ast$, ordinal rules, $\mathrm{REL}(m)$};
+\node[blk=cyan,right=0.5cm of ftor,minimum width=4.2cm] (w) {Reliability-aware weighting\\$w^t_m=\sigma(\theta_m^\top \mathrm{REL}(m)q^t_m+b_m)$};
+\node[blk=green,right=0.5cm of w,minimum width=3.4cm] (t) {Transformer encoder\\4 layers, $h{=}8$, $d_{\rm model}{=}512$};
+\node[blk=violet,below=0.6cm of t,minimum width=3.4cm] (h) {Ordinal head: 6 levels\\$\mathcal L=\mathcal L_{\rm CE}+\beta_1\mathcal L_{\rm ord}+\beta_2\mathcal L_{\rm reg}$};
+\node[blk=gray,below=0.6cm of ftor,minimum width=6.2cm] (r) {Inspectable ordinal IF--THEN rules (clinical review)};
+\draw[->] (f.south)--(f.south|-ftor.north); \draw[->] (e.south)--(e.south|-ftor.north);
+\draw[->] (p.south)--(p.south|-ftor.north); \draw[->] (a.south)--(a.south|-ftor.north) -- ++(0,-0.0);
+\draw[->] (ftor)--(w); \draw[->] (w)--(t); \draw[->] (t)--(h); \draw[->] (ftor)--(r);
+\end{tikzpicture}
+\caption{FTOR-RST pipeline. Four modality extractors feed the FTOR-RST module, which outputs the reduct $R^\ast$, ordinal rules and modality reliabilities. Reliabilities parameterise the weighting layer in front of the unchanged transformer of RST-AMFT~\cite{elothmani2026rstamft}.}
+\label{fig:arch}
+\end{figure*}
+
+\section{Experimental Protocol}\label{sec:protocol}
+\subsection{Data, ethics and labels}
+\textit{Cohort.} 133 infants (28--42 weeks gestational age; 89 Hospital~A, 44 Hospital~B) \verify{use real hospital names: Military Hospital of Tunis; King Faisal University Hospital}, 355 video segments ($\approx$75~h), $\approx$162{,}000 windows; the same dataset as~\cite{elothmani2026rstamft}.
+\textit{Ethics.} The protocol was approved by the Institutional Review Board of the Military Research Center, Aouina, Tunisia (reference \val{irb_tunisia}) and by \val{irb_ksa}; written informed consent was obtained from parents or legal guardians. The study followed the Declaration of Helsinki.
+\textit{Labels.} Pain was scored with NFCS, COMFORT, NIPS and VAS by two board-certified neonatologists (inter-rater $\kappa=0.78$); the averaged score was discretised into six ordinal levels. \val{label_mapping_statement}.
+Because the facial features AU4/AU6/AU7 correspond to NFCS items and NFCS contributes to the label, feature and label are not independent; we therefore report a facial-feature-free ablation (Table~\ref{tab:abl}) and the label-agreement ceiling $\kappa=0.78$.
+\textit{Splits.} Infant-level 70/15/15 split (248/53/54 segments); the test set contains \val{n_test_infants} infants and 1{,}629 frames \verify{1,629 frames is about 7\% of ~24,000 windows expected for 15\%; reconcile with $\approx$162,000 windows}. Cross-hospital: train on Hospital~A (89 infants), test on Hospital~B (44 infants). All hyper-parameters ($\lambda$, $\alpha$, $k$, thresholds) were tuned without using test infants \verify{describe nested/inner folds}.
+
+\subsection{Stress tests and baselines}
+(1)~Clean; (2)~missing modality: 10/30/50\% of frames of each modality zeroed at test time, in random frames and in contiguous blocks \val{contiguous_missing_result}; (3)~Gaussian noise $\sigma\in\{0.1,0.3,0.5\}$ on physiological features; (4)~synthetic head-motion artefacts in the facial stream; (5)~25/50/75\% of the training segments; (6)~cross-hospital transfer. Baselines: classical RST (ML-SpecialReduct), RST-AMFT~\cite{elothmani2026rstamft}, ARMOUR~\cite{liu2023armour}, parameter-efficient adaptation~\cite{reza2024}, and standard classifiers. \val{baseline_training_statement}
+
+\subsection{Metrics and statistics}
+Metrics: accuracy, macro-F1, quadratic weighted $\kappa$, ordinal MAE, rate of errors of two or more levels, expected calibration error, rule stability (overlap of rule sets over 10 bootstrap resamples of training infants). Frames of one infant are correlated, so \emph{all} intervals and tests treat the infant as the unit: 95\% percentile intervals from a cluster bootstrap over test infants (5{,}000 resamples)~\cite{efron1994}; paired differences between methods by paired cluster bootstrap, with a Wilcoxon signed-rank test over per-infant metrics as a sensitivity check; Holm correction~\cite{holm1979} across comparisons against baselines. No frame-level Wilson, McNemar or Friedman tests are used.
+
+\section{Results}\label{sec:results}
+\subsection{Overall performance}
+Table~\ref{tab:main} compares all methods on the held-out test infants. On clean data FTOR-RST and RST-AMFT reach the same accuracy (99.5\%) and the confidence intervals overlap (FTOR-RST: \val{ci_ftor}; RST-AMFT: \val{ci_rstamft}); FTOR-RST has a lower ordinal MAE (0.15 vs.\ 0.18) and ECE (0.016 vs.\ 0.018); the paired infant-level difference is \val{paired_mae_ftor_vs_rstamft}.
+\verify{the confusion matrix of the earlier submission sums to 1,629 frames with 6 errors (99.63\%), whereas the text said eight errors and 99.5\%; recompute all metrics from the final prediction file with rigorous\_eval.py and update Table~\ref{tab:main}}
+\begin{table}[t]
+\caption{Frame-level test performance (clean data). CI: 95\% infant-level cluster-bootstrap interval of accuracy.}
+\label{tab:main}\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\toprule
+Method & Acc (\%) & CI & $\kappa_w$ & Ord.\ MAE & ECE \\
+\midrule
+SVM & 92.4 & \val{ci_svm} & \val{qwk_svm} & 0.71 & 0.068\\
+MLP & 94.8 & \val{ci_mlp} & \val{qwk_mlp} & 0.58 & 0.052\\
+LSTM & 96.5 & \val{ci_lstm} & \val{qwk_lstm} & 0.44 & 0.038\\
+Random forest & 97.2 & \val{ci_rf} & \val{qwk_rf} & 0.42 & 0.041\\
+Transformer & 98.1 & \val{ci_transformer} & \val{qwk_transformer} & 0.31 & 0.024\\
+ARMOUR~\cite{liu2023armour} & 98.3 & \val{ci_armour} & \val{qwk_armour} & 0.26 & 0.023\\
+Reza \emph{et al.}~\cite{reza2024} & 98.7 & \val{ci_reza} & \val{qwk_reza} & 0.22 & 0.020\\
+RST-AMFT~\cite{elothmani2026rstamft} & 99.5 & \val{ci_rstamft} & \val{qwk_rstamft} & 0.18 & 0.018\\
+\textbf{FTOR-RST} & \textbf{99.5} & \val{ci_ftor} & \val{qwk_ftor} & \textbf{0.15} & \textbf{0.016}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Selected features and adaptive weighting}
+FTOR-RST selects 10 of 18 features (44.4\% reduction): pupil size, blink rate, saccade velocity, eye aspect ratio (eye tracking); AU4, AU6, AU7 (facial); heart rate, HRV and SpO$_2$ (physiological). No audio feature is retained; the audio MFCC mean was discarded because of its 6.5\% missingness. Selection takes 7.8~s versus 3.2~s for classical RST \verify{reconcile with the earlier Fig.~2a, which showed 9 features for FTOR-RST, and with the complexity statement; report hardware and $k$}. Fig.~\ref{fig:w} shows modality weights on one test segment: during a simulated motion artefact the facial weight falls from about 0.33 to 0.10 while the eye-tracking weight rises from about 0.27 to 0.45, and during missing audio the audio weight falls to near zero. This is an illustration on a single segment, not a quantitative result.
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig3_adaptive_weights.pdf}
+\caption{Modality weights and scaled $\mathrm{REL}$(physiological) over one 55-frame test segment with simulated motion artefact (frames 20--30) and missing audio (frames 40--50).}
+\label{fig:w}
+\end{figure}
+
+\subsection{Robustness to missing modalities}
+Table~\ref{tab:miss} reports accuracy and ordinal MAE when 30\% of frames of every modality are removed at test time.
+\begin{table}[t]
+\caption{Test performance with 30\% of frames removed per modality (random). CI as in Table~\ref{tab:main}.}
+\label{tab:miss}\centering\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Method & Acc (\%) & CI & Ord.\ MAE & Rule stability (\%)\\
+\midrule
+Classical RST & 94.2 & \val{miss30_ci_classical} & 0.67 & 48\\
+RST-AMFT~\cite{elothmani2026rstamft} & \val{miss30_acc_rstamft} & \val{miss30_ci_rstamft} & \val{miss30_mae_rstamft} & \val{miss30_stab_rstamft}\\
+\textbf{FTOR-RST} & \textbf{97.9} & \val{miss30_ci_ftor} & \textbf{0.29} & \textbf{76}\\
+\bottomrule
+\end{tabular}
+\end{table}
+\verify{the earlier Table~III labelled the classical-RST values (74\%, 48\%, 0.67) as RST-AMFT, while the earlier Fig.~8c shows RST-AMFT at about 96\% for 30\% missingness; the comparison that matters is against RST-AMFT, so fill the RST-AMFT row from the prediction files}
+The reduction of ordinal MAE from 0.67 to 0.29 corresponds to $-56.7\%$ relative to classical RST; the corresponding paired comparison with RST-AMFT is \val{paired_mae_ftor_vs_rstamft_30}. At 50\% missingness FTOR-RST reaches 96.0\% versus 87.3\% for RST-AMFT (Fig.~\ref{fig:rob}).
+\begin{figure*}[t]
+\centering\includegraphics[width=0.9\textwidth]{fig7_clinical_robustness.pdf}
+\caption{(a)~Agreement with clinical scales. (b)~Bland--Altman plot at segment level \verify{earlier caption said $n=120$ segments, but the test set has 54 segments}. (c)~Accuracy versus missing-modality rate. (d)~Rule stability and ordinal MAE across conditions.}
+\label{fig:rob}
+\end{figure*}
+
+\subsection{Ablation}
+\begin{table}[t]
+\caption{Component ablation: accuracy and ordinal MAE on clean data and with 30\% missing frames.}
+\label{tab:abl}\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+Configuration & Acc clean & MAE clean & Acc 30\% & MAE 30\%\\
+\midrule
+Classical RST & 99.5 & 0.18 & 94.2 & 0.67\\
++ Fuzzy only & 99.5 & 0.16 & 95.8 & 0.58\\
++ Temporal (TCS) & 99.5 & 0.16 & 97.5 & 0.47\\
++ Ordinal (ORS) & 99.5 & 0.13 & 97.6 & 0.43\\
++ Reliability (REL) & 99.5 & 0.13 & 97.9 & 0.38\\
+FTOR-RST (full, + RED) & 99.5 & 0.15 & 97.9 & 0.29\\
+Full without facial features & \val{nofacial_acc} & \val{nofacial_mae} & \val{nofacial_acc30} & \val{nofacial_mae30}\\
+\bottomrule
+\end{tabular}
+\end{table}
+\verify{the earlier Fig.~6a gave different clean accuracies (e.g.\ 97.9\% without REL, below classical RST at 99.5\%) and stated that removing the transformer gives 96.5\% 'identical to RST-AMFT' although RST-AMFT is 99.5\%; the table above follows the earlier Table~IV, so regenerate all ablation numbers from one run}
+The ablation is cumulative: each added term lowers ordinal MAE at 30\% missingness, while clean-data accuracy is unchanged. The lowest clean MAE (0.13) is reached without the redundancy term, so the full criterion trades a small clean-data MAE increase for lower degraded-data MAE and, as reported in Table~\ref{tab:miss}, higher rule stability.
+
+\subsection{Interpretability}
+FTOR-RST extracts 52 rules (mean confidence $0.93\pm0.03$, $\mathrm{OrdConf}\le0.04$), five more than classical RST. Table~\ref{tab:rules} shows three of them. Over 10 bootstrap resamples, 87\% of rules recur on clean data (classical RST: 74\%) and 76\% at 30\% missingness (48\%). SHAP attributes 38\% of the output to eye tracking, 32\% to facial, 22\% to physiological and 8\% to audio features \verify{audio features are not in $R^\ast$; explain what SHAP was computed on or correct this statement}. Five board-certified neonatologists (8--22 years of experience) rated 15 randomly selected rules for plausibility (4.8/5), actionability (4.6/5) and readability (4.7/5). This is an expert plausibility rating by five raters without a baseline-rule comparison or agreement statistics (\val{clinician_agreement}); it is not a usability study and we do not claim an improvement over RST-AMFT.
+\begin{table}[t]
+\caption{Example ordinal rules (support and $\mathrm{OrdConf}$ as defined in Section~\ref{sec:method}).}
+\label{tab:rules}\centering\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Rule & Conf. & Supp. & OrdConf\\
+\midrule
+IF pupil $>5.3$\,mm $\wedge$ blink $>11$/min THEN $D\ge 2$ & 0.96 & 0.85 & 0.02\\
+IF HRV(SDNN) $<48$\,ms $\wedge$ AU4 active THEN $D\ge 2$ & 0.93 & 0.82 & 0.03\\
+IF SpO$_2<94\%$ $\wedge$ saccade vel.\ $>210^\circ$/s THEN $D\ge 4$ & 0.93 & 0.81 & 0.03\\
+\bottomrule
+\end{tabular}
+\end{table}
+\verify{the earlier figure wrote 'pain\_level $\ge$ 4' and '$\ge$ 6' using the 0--10 scale, whereas the model has six levels (0..5); the consequents above assume level 4 of 0--10 = level 2 of 0..5 and 6 of 0--10 = level 4; confirm. Ask the neonatologists whether a saccade-velocity threshold of 210$^\circ$/s is physiologically plausible in neonates, and how pupil diameter in mm is measured from video}
+
+\subsection{Generalisation}
+\begin{table}[t]
+\caption{Cross-hospital and reduced-data accuracy (\%).}
+\label{tab:gen}\centering\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Condition & RST-AMFT & FTOR-RST & Paired CI of difference\\
+\midrule
+Cross-hospital (Hosp.\ B, 44 infants) & 96.8 & 97.6 & \val{ci_xsite_acc}\\
+Cross-hospital $\kappa$ & 0.88 & 0.91 & \val{ci_xsite_kappa}\\
+25\% of training data & 91.4 & 94.2 & \val{ci_low25}\\
+50\% of training data & 95.7 & 97.1 & \val{ci_low50}\\
+75\% of training data & 98.1 & 98.8 & \val{ci_low75}\\
+\bottomrule
+\end{tabular}
+\end{table}
+Differences of about one point (cross-hospital, 75\% data) are small relative to the sampling uncertainty with 44 or fewer infants and should be read together with the intervals.
+
+\subsection{Benchmark validation of the selection criterion}
+Because the criterion is a general fuzzy-rough selector, we also compare it with fuzzy-rough and classical attribute-selection baselines \cite{jensen2007,hu2012,yang2023ldfrs} on public tabular benchmarks with ordinal labels and injected missingness: \val{benchmark_result}.
+
+\section{Discussion and Limitations}\label{sec:disc}
+\textit{What the evidence supports.} With clean data the new criterion does not change accuracy; its effect is on ordinal error, accuracy under missing modalities and the stability of extracted rules. Computation is modest: 88~ms per frame versus 85~ms, 47.8~MB model.
+\textit{Limitations.} (1)~One dataset, two hospitals and a small number of test infants; frame-level accuracy near 99.5\% is close to or above the label reliability ($\kappa=0.78$), so it should not be read as clinical-grade accuracy. (2)~Labels derive from scales that share information with the facial features; we mitigate this with a facial-free ablation but cannot remove it. (3)~Hyper-parameters were tuned on validation infants and may not transfer; prospective multi-centre evaluation is needed. (4)~Missingness was simulated; real NICU missingness is structured. (5)~Infants below 28 weeks are not covered. (6)~Rule plausibility was rated by five clinicians without a bedside study. (7)~Selection is slower than classical RST (7.8~s vs.\ 3.2~s). (8)~Public-dataset validation \val{public_dataset_result}.
+\textit{Future work.} Federated reduct selection across sites, distillation for edge latency, and prospective bedside evaluation.
+
+\section{Conclusion}
+FTOR-RST is a rough-set criterion for continuous, temporal, ordinal and unreliable multimodal data. On a two-hospital neonatal pain dataset it keeps clean-data accuracy of the earlier pipeline while reducing ordinal error and improving accuracy and rule stability when modalities are missing. Infant-level uncertainty, a small test cohort and label dependence limit the strength of these conclusions; prospective multi-centre validation is required before clinical use.
+
+\section*{Data and Code Availability}
+\val{data_availability}.
+
+\section*{Conflict of Interest and Funding}
+The author declares no conflict of interest. No funding was received for this research.
+
+\section*{Acknowledgment}
+The author thanks the neonatal staff at the participating hospitals for their support in data collection and clinical validation.
+
+\bibliographystyle{IEEEtran}
+\input{refs.tex}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{Picture1.jpg}}]{Oussama El Othmani}
+is a researcher at the Computer Science Department, Military Academy of Fondouk Jedid, Nabeul, Tunisia. His research focuses on interpretable artificial intelligence, multimodal biomedical signal analysis, rough set learning, and clinical decision-support systems for neonatal and pediatric healthcare.
+\end{IEEEbiography}
+\end{document}

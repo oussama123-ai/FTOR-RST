@@ -1,0 +1,52 @@
+# values.txt  --  fill from YOUR notebook outputs. Empty value = still missing (build shows a red TODO / fails in submission mode).
+# Format: key=value   (LaTeX allowed; no % unless written \%)
+# ---- produced automatically by:  python fill_values.py preds FTOR  (needs preds/<Method>.csv) ----
+# ci_<method>: infant-level 95% CI of accuracy, e.g.  [98.2, 99.8]     qwk_<method>: quadratic weighted kappa
+ci_svm=
+qwk_svm=
+ci_mlp=
+qwk_mlp=
+ci_lstm=
+qwk_lstm=
+ci_rf=
+qwk_rf=
+ci_transformer=
+qwk_transformer=
+ci_armour=
+qwk_armour=
+ci_reza=
+qwk_reza=
+ci_rstamft=
+qwk_rstamft=
+ci_ftor=
+qwk_ftor=
+paired_mae_ftor_vs_rstamft=
+# ---- from your notebook (30% random missing, RST-AMFT row; classical/FTOR CIs) ----
+miss30_acc_rstamft=
+miss30_ci_rstamft=
+miss30_mae_rstamft=
+miss30_stab_rstamft=
+miss30_ci_classical=
+miss30_ci_ftor=
+paired_mae_ftor_vs_rstamft_30=
+# ---- new experiments (must be run; no stand-in values) ----
+nofacial_acc=
+nofacial_mae=
+nofacial_acc30=
+nofacial_mae30=
+contiguous_missing_result=
+public_dataset_result=
+benchmark_result=
+ci_xsite_acc=
+ci_xsite_kappa=
+ci_low25=
+ci_low50=
+ci_low75=
+# ---- facts only you have ----
+n_test_infants=
+clinician_agreement=
+irb_tunisia=
+irb_ksa=
+label_mapping_statement=
+baseline_training_statement=
+data_availability=
