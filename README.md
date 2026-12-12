@@ -1,59 +1,36 @@
 # FTOR-RST
 
-Fuzzy Temporal Ordinal Reliability Rough Set Learning for Robust and Interpretable Multimodal
-Infant Pain Assessment (manuscript prepared for IEEE Transactions on Fuzzy Systems).
+Fuzzy Temporal Ordinal Reliability Rough Set Learning for Robust and Interpretable Multimodal Infant Pain
+Assessment. Manuscript prepared for IEEE Transactions on Fuzzy Systems (single-anonymous review).
 
-**Status: working draft.** `paper/main.tex` still contains red `\verify{}` notes and empty values;
-no result table is shipped until it is regenerated from real predictions.
-
-## Layout
+**Status: not yet submitted.** The numbers in `paper/main.tex` have to be confirmed against the prediction files;
+`docs/AUDIT_REPORT.md` lists what still disagrees.
 
 | Path | Content |
 |---|---|
-| `paper/` | LaTeX source (`main.tex`, `refs.tex`, `cover_letter.tex`), `values.txt` (value store), figures, graphical abstract |
-| `code/ftor_rst.py` | Reference implementation of the selection module, written from the manuscript equations (not the original notebook; read its header) |
-| `code/rigorous_eval.py` | Infant-level evaluation: cluster bootstrap CIs, paired tests, Holm correction, grouped CV |
-| `code/fill_values.py`, `code/values_to_tex.py` | Fill `paper/values.txt` from `preds/` and convert it to `paper/values.tex` |
+| `paper/` | `main.tex`, `refs.tex`, `cover_letter.tex`, figures, `Picture1.jpg` (biography photo) |
+| `code/audit_manuscript.py` | Internal-consistency audit of the manuscript (abstract, tables, text, captions, TFS rules) |
+| `code/audit_figures.py` | Reads the plotted values back out of the vector figures and compares them with the manuscript |
+| `code/make_figures.py` | Regenerates Fig. 3 and Fig. 4 from `figure_data/` and `preds/`; every number printed in a figure is computed |
+| `code/verify_numbers.py` | Recomputes Tables I-II from `preds/` with infant-level cluster bootstrap and compares |
+| `code/rigorous_eval.py` | Metrics, cluster bootstrap, paired tests, Holm correction |
+| `code/ftor_rst.py` | Reference implementation of the selection module, written from the manuscript equations (not the original notebook: read its header) |
 | `code/export_predictions_cell.py` | Notebook cell that writes `preds/<Method>.csv` |
-| `preds/` | Local only (git-ignored): infant-level predictions |
-| `docs/CHECKLIST.md` | Submission checklist |
-
-## Quick start
+| `code/build_submission.sh` | `draft` build (red notes) or `final` build (refuses while anything is unresolved) |
+| `push_to_github.sh` | Publishes this folder to GitHub (see `docs/PUSH_TO_GITHUB_FR.md`) |
+| `docs/` | Audit report, TFS checklist, GitHub instructions (French) |
+| `figure_data/` | Inputs of `make_figures.py` (CSV files are git-ignored) |
 
 ```bash
 pip install -r requirements.txt
-python code/ftor_rst.py --selftest         # smoke test on synthetic data
-python code/rigorous_eval.py selftest
+python code/ftor_rst.py --selftest && python code/rigorous_eval.py selftest
+python code/audit_manuscript.py                 # internal consistency
+python code/verify_numbers.py preds             # against your predictions
+python code/make_figures.py fig4                # figures from real data (see figure_data/README.md)
+python code/audit_figures.py                    # figures vs manuscript
+bash code/build_submission.sh draft             # needs IEEEtran.cls (TeX Live: tlmgr install ieeetran; Overleaf has it)
+bash code/build_submission.sh final             # writes submission/ only when the audit is clean
 ```
 
-## Reproducing the values in the paper
-
-1. In the notebook, export one file per method with `code/export_predictions_cell.py`
-   (columns `infant_id,y_true,y_pred`; same frames and order for all methods):
-   SVM, MLP, LSTM, RF, Transformer, ARMOUR, Reza, RSTAMFT, FTOR.
-2. `python code/fill_values.py preds` fills CIs, QWK and the paired MAE test in `paper/values.txt`.
-3. Fill the remaining keys by hand from your training logs (IRB numbers, label mapping, data availability, ...).
-4. `bash code/run_all.sh` builds `paper/values.tex` and `paper/main.pdf`.
-   Switch `\drafttrue` to `\draftfalse` in `main.tex` for the submission build: any unresolved value then stops the build.
-
-LaTeX needs the `IEEEtran` class (TeX Live: `tlmgr install ieeetran`; Overleaf has it). It is not redistributed here.
-
-## Data
-
-Infant-level data and predictions are not included. Availability statement: see `data_availability` in `paper/values.txt`.
-
-## Citation
-
-```bibtex
-@article{elothmani2026ftorrst,
-  title   = {{FTOR-RST}: Fuzzy Temporal Ordinal Reliability Rough Set Learning for Robust and Interpretable Multimodal Infant Pain Assessment},
-  author  = {El Othmani, Oussama},
-  journal = {IEEE Transactions on Fuzzy Systems},
-  year    = {2026},
-  note    = {Manuscript in preparation}
-}
-```
-
-## License
-
-MIT, see `LICENSE`.
+Infant-level data and predictions are not included. Data are available on reasonable request under a data use agreement.
+License: MIT.

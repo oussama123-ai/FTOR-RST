@@ -9,13 +9,18 @@ paper/*.blg
 paper/*.synctex.gz
 paper/*.fls
 paper/*.fdb_latexmk
-paper/main.pdf
-paper/values.tex
-# graphical abstract preview
-paper/graphical_abstract/ga_preview.png
+paper/mode.tex
+paper/pages.tex
+paper/*.pdf
+submission/
 # infant-level predictions: never publish
 preds/*.csv
+preds/*/*.csv
 !preds/.gitkeep
+# figure inputs (clinical scores per segment): local only
+figure_data/*.csv
+!figure_data/.gitkeep
+
 # unverified draft numbers (see results/_unverified/README.md)
 results/_unverified/
 # local copy of the IEEE class, if any

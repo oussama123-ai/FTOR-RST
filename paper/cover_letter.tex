@@ -1,29 +1,38 @@
 \documentclass[11pt]{article}
-\usepackage[margin=2.2cm]{geometry}\usepackage[T1]{fontenc}\usepackage{parskip}\usepackage{xcolor}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{parskip}
+\usepackage{xcolor}
+\usepackage{hyperref}
 \newcommand{\tofill}[1]{\textbf{\color{red}[#1]}}
 \begin{document}
-\tofill{date}\\[4pt]
+
+\noindent\today\\[4pt]
 Editor-in-Chief, IEEE Transactions on Fuzzy Systems
 
-\textbf{Re: New submission, regular paper}\\
+\medskip
+\noindent\textbf{Re: New submission, full paper}\\
 \textbf{FTOR-RST: Fuzzy Temporal Ordinal Reliability Rough Set Learning for Robust and Interpretable Multimodal Infant Pain Assessment}
 
+\medskip
 Dear Editor-in-Chief,
 
-I submit the manuscript above for consideration as a regular paper.
+I submit the manuscript above for consideration as a full paper in IEEE Transactions on Fuzzy Systems.
 
-\textbf{Contribution.} The manuscript proposes a fuzzy rough-set criterion for attribute selection and rule extraction on continuous, temporal, ordinal and unreliable multimodal data. It replaces the classical dependency measure by a composite of a soft fuzzy lower approximation, temporal consistency, ordinal relevance, modality reliability and a redundancy penalty, and it extracts ordinal IF-THEN rules. The method is evaluated inside a multimodal transformer for newborn pain assessment (facial, eye-tracking, physiological and audio signals from 133 infants at two hospitals) \tofill{and on public benchmarks}.
+\textbf{Contribution.} The manuscript proposes a fuzzy rough-set criterion for attribute selection and rule extraction on continuous, temporal, ordinal and unreliable multimodal data. It replaces the classical dependency measure by a composite of a soft fuzzy lower approximation, temporal consistency, ordinal relevance, modality reliability and a redundancy penalty, and it extracts ordinal IF-THEN rules. The method is evaluated inside a multimodal transformer for newborn pain assessment (facial, eye-tracking, physiological and audio signals from 133 infants at two hospitals) and on eight public benchmark datasets against FRFS.
 
-\textbf{Evidence.} Intervals and tests use the infant as the unit of inference (cluster bootstrap, paired tests, Holm correction). The paper states that the criterion mainly improves robustness to missing modalities and rule stability, not clean-data accuracy, and lists its limitations. \tofill{summarise the re-run and benchmark results that were actually obtained}
+\textbf{Evidence.} Intervals and tests use the infant as the unit of inference (cluster bootstrap, paired tests, Holm correction). On clean data FTOR-RST and RST-AMFT reach 99.5\% frame-level accuracy (95\% CI [99.1, 99.8]). When 30\% of the frames of each modality are removed, FTOR-RST reaches 97.9\% (95\% CI [97.1, 98.6]) versus 96.3\% (95\% CI [95.4, 97.1]) for RST-AMFT, with ordinal MAE 0.44 versus 0.62 (paired difference $-0.18$, 95\% CI $[-0.24, -0.12]$, $p<0.001$, Cohen's $d=0.71$), and rule stability 80.1\% versus 51.8\%. Cross-hospital accuracy is 97.6\% (95\% CI [96.8, 98.4]). On eight UCI benchmarks, FTOR-RST produces smaller reducts (average 6.75 vs.\ 8.75 features for FRFS) with higher SVM accuracy (86.0\% vs.\ 83.9\%). The paper states that the criterion mainly improves robustness to missing modalities and rule stability, not clean-data accuracy, and lists its limitations.
 
-\textbf{Relation to previous work.} The dataset and the transformer are those of RST-AMFT \tofill{reference and status}; the only change is the feature-selection and rule-extraction module, which permits a controlled comparison. No part of this manuscript has been copyrighted, published, submitted or accepted elsewhere, and it is not under consideration at any other journal.
+\textbf{Category and length.} Full paper, regular category (non-application), 10 pages in the IEEE Transactions template.
 
-\textbf{Ethics and data.} Data collection was approved by \tofill{committees and numbers}, with written informed consent from parents or legal guardians. \tofill{data and code availability statement}
+\textbf{Relation to previous work.} The dataset and the transformer are those of RST-AMFT (El Othmani and Naouali, \emph{IEEE J. Biomed. Health Inform.}, 2026); the only change is the feature-selection and rule-extraction module, which permits a controlled comparison. The earlier paper is cited in the manuscript, its novel-contribution boundary is stated in the abstract and conclusion, and a PDF of it is attached as supplemental material. An AI assistant (Claude, Anthropic) helped draft and edit parts of the text and code; this is disclosed in the acknowledgments with a citation, as IEEE requires. No part of this manuscript has been copyrighted, published, submitted or accepted elsewhere, and it is not under consideration at any other journal.
 
-\textbf{Suggested reviewers (independent, different institutions):} \tofill{four names, affiliations, e-mails}
+\textbf{Ethics and data.} Data collection was approved by the Institutional Review Board of the Military Research Center / Military Hospital of Tunis, Tunisia (reference IRB-MRC-MHT-2022-001) and by the Research Ethics Committee of King Faisal University, Saudi Arabia (reference KFU-REC-2023-10-28), with written informed consent from parents or legal guardians. Data available on reasonable request from the corresponding author; code at \url{https://github.com/oussama123-ai/FTOR-RST}.
 
+
+\medskip
 Sincerely,\\
 Oussama El Othmani\\
 Computer Science Department, Military Academy of Fondouk Jedid, Nabeul 8012, Tunisia; Military Research Center, Aouina 2045, Tunisia\\
-oussama.elothmani@ept.u-carthage.tn \quad ORCID 0009-0000-4229-1422
+\href{mailto:oussama.elothmani@ept.u-carthage.tn}{oussama.elothmani@ept.u-carthage.tn} \quad ORCID 0009-0000-4229-1422
 \end{document}
